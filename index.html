@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Pattern Game</title>
+
+<style>
+body{margin:0;background:#111;color:#fff;font-family:Arial}
+.content{padding:20px;text-align:center;padding-bottom:80px}
+
+.top-bar{
+position:absolute;top:10px;left:15px;right:15px;
+display:flex;justify-content:space-between
+}
+.top-bar div{background:#222;padding:6px 10px;border-radius:6px}
+
+.center-box{
+min-height:70vh;
+display:flex;flex-direction:column;
+justify-content:center;align-items:center
+}
+
+button{
+padding:8px 16px;
+background:#007bff;
+border:none;
+border-radius:8px;
+color:#fff;
+margin:5px;
+}
+
+button:disabled{background:#555}
+
+.task-item{
+display:flex;justify-content:space-between;
+background:#1a1a1a;padding:12px;margin:8px;
+border-radius:10px;
+}
+
+.grid{display:grid;gap:6px;margin-top:20px}
+.cell{aspect-ratio:1;background:#000;border-radius:5px}
+
+.overlay{
+position:fixed;top:0;width:100%;height:100%;
+background:rgba(0,0,0,0.7);
+display:flex;justify-content:center;align-items:center
+}
+
+.popup{background:#1a1a1a;padding:20px;border-radius:10px}
+
+.nav{
+position:fixed;bottom:0;width:100%;
+height:60px;background:#1a1a1a;
+display:flex;justify-content:space-around;align-items:center
+}
+.nav button{background:none;color:#aaa}
+
+.input{
+padding:8px;margin:5px;background:#000;color:#fff;border:none
+}
+
+.link-box{
+background:#222;padding:10px;border-radius:8px;
+word-break:break-all
+}
+
+.history-box{
+width:90%;
+background:#1a1a1a;
+border:1px solid #444;
+border-radius:10px;
+padding:10px;
+margin:8px auto;
+text-align:left;
+}
+</style>
+</head>
+
+<body>
+
+<div id="content" class="content"></div>
+
+<div class="nav">
+<button onclick="showHome()">Home</button>
+<button onclick="showTasks()">Tasks</button>
+<button onclick="showWallet()">Wallet</button>
+<button onclick="showInvite()">Invite</button>
+</div>
+
+<script>
+
+// ===== USER =====
+let userId = localStorage.getItem("userId") || "USER"+Math.floor(Math.random()*100000);
+localStorage.setItem("userId",userId);
+
+// ===== DATA =====
+let energy=+localStorage.getItem("energy")||10;
+let coins=+localStorage.getItem("coins")||0;
+let level=+localStorage.getItem("level")||1;
+let pendingLevel=+localStorage.getItem("pendingLevel")||1;
+let history=JSON.parse(localStorage.getItem("history")||"[]");
+
+let channelDone=localStorage.getItem("channelDone")==="true";
+let groupDone=localStorage.getItem("groupDone")==="true";
+
+function save(){
+localStorage.setItem("energy",energy);
+localStorage.setItem("coins",coins);
+localStorage.setItem("level",level);
+localStorage.setItem("pendingLevel",pendingLevel);
+localStorage.setItem("history",JSON.stringify(history));
+localStorage.setItem("channelDone",channelDone);
+localStorage.setItem("groupDone",groupDone);
+}
+
+// ===== HOME =====
+function showHome(){
+save();
+content.innerHTML=`
+<div class="top-bar">
+<div> Energy coin: ${energy}</div>
+<div> Coin: ${coins}</div>
+</div>
+
+<div class="center-box">
+<h1>Pattern Game</h1>
+<button onclick="startGame()">Play</button>
+</div>`;
+}
+
+// ===== TASKS =====
+function showTasks(){
+content.innerHTML=`
+<h2>Tasks</h2>
+
+<div class="task-item">
+<div>MTHPG Channel</div>
+${channelDone?`<button disabled>Done</button>`:
+`<button onclick="joinChannel()">Join</button>`}
+</div>
+
+<div class="task-item">
+<div>MTHPG Community</div>
+${groupDone?`<button disabled>Done</button>`:
+`<button onclick="joinGroup()">Join</button>`}
+</div>
+
+<div class="task-item">
+<div>Watch Ad</div>
+<button onclick="watchAd()">Watch</button>
+</div>
+
+<p>Each task = +10 Energy</p>
+`;
+}
+
+function joinChannel(){
+if(channelDone)return;
+window.open("https://t.me/MTHPGChannel");
+energy+=10;channelDone=true;save();showTasks();
+}
+
+function joinGroup(){
+if(groupDone)return;
+window.open("https://t.me/MTHPGCommunity");
+energy+=10;groupDone=true;save();showTasks();
+}
+
+function watchAd(){
+energy+=10;save();
+}
+
+// ===== INVITE =====
+function showInvite(){
+let link=location.origin+"/?ref="+userId;
+
+content.innerHTML=`
+<div class="center-box">
+<h2>Invite</h2>
+<div class="link-box">${link}</div>
+<p>Invite = Earn 5%</p>
+<button onclick="copy('${link}')">Copy Link</button>
+</div>`;
+}
+
+function copy(t){
+navigator.clipboard.writeText(t);
+}
+
+// ===== WALLET =====
+function showWallet(){
+content.innerHTML=`
+<div class="center-box">
+<h2>${coins} Coins</h2>
+
+<div>
+<button onclick="showWithdraw()">Withdraw</button>
+<button onclick="showHistory()">History</button>
+</div>
+</div>`;
+}
+
+// ===== WITHDRAW =====
+function showWithdraw(){
+content.innerHTML=`
+<div class="center-box">
+<h2>Withdraw</h2>
+
+<select id="method" class="input">
+<option>Wave</option>
+<option>Kpay</option>
+</select>
+
+<input id="amount" class="input" placeholder="Coin Amount">
+<input id="phone" class="input" placeholder="Phone Number">
+
+<p>10000 Coin = 3600 MMK</p>
+
+<div>
+<button onclick="submitWithdraw()">Withdraw</button>
+<button onclick="showWallet()">Back</button>
+</div>
+</div>`;
+}
+
+function submitWithdraw(){
+
+let a = +document.getElementById("amount").value;
+let p = document.getElementById("phone").value;
+let m = document.getElementById("method").value;
+
+if(!a || !p){
+alert("Fill all");
+return;
+}
+
+if(a > coins){
+alert("Not enough coins");
+return;
+}
+
+let now=new Date();
+let date=now.toLocaleDateString();
+let time=now.toLocaleTimeString();
+
+coins -= a;
+
+history.push({a,p,m,date,time});
+
+save();
+
+//  SUCCESS MESSAGE
+alert("Withdraw Successful");
+
+showWallet();
+}
+
+// ===== HISTORY =====
+function showHistory(){
+let list = history.length==0
+? `<div style="text-align:center;margin-top:50px">No History</div>`
+: history.map(h=>`
+<div class="history-box">
+<b>${h.a} Coin</b><br>
+ ${h.p}<br>
+ ${h.m}<br>
+ ${h.date}<br>
+ ${h.time}
+</div>
+`).join("");
+
+content.innerHTML=`
+<div class="center-box">
+<h2>History</h2>
+${list}
+<button onclick="showWallet()">Back</button>
+</div>`;
+}
+
+// ===== GAME =====
+function startGame(){
+if(energy<=0)return;
+
+energy--;
+level=pendingLevel;
+save();
+load();
+}
+
+function generatePattern(len){
+let arr=[];
+for(let i=0;i<len;i++){
+arr.push(Math.floor(Math.random()*16));
+}
+return arr;
+}
+
+function showPattern(pattern){
+let i=0;
+let interval=setInterval(()=>{
+let c=document.getElementById("c"+pattern[i]);
+c.style.background="#0af";
+setTimeout(()=>c.style.background="#000",300);
+i++;
+if(i>=pattern.length) clearInterval(interval);
+},600);
+}
+
+function load(){
+let html=`<h2>Level ${level}</h2>
+<div class="grid" style="grid-template-columns:repeat(4,1fr)">`;
+
+for(let i=0;i<16;i++){
+html+=`<div class="cell" id="c${i}"></div>`;
+}
+html+="</div>";
+content.innerHTML=html;
+
+let pattern=generatePattern(level+2);
+let user=[];
+
+setTimeout(()=>showPattern(pattern),500);
+
+document.querySelectorAll(".cell").forEach(cell=>{
+cell.onclick=()=>{
+let idx=+cell.id.replace("c","");
+
+cell.style.background="#0f0";
+setTimeout(()=>cell.style.background="#000",200);
+
+user.push(idx);
+
+if(user.join()!=pattern.slice(0,user.length).join()) return lose();
+if(user.length===pattern.length) return win();
+};
+});
+}
+
+function win(){
+coins+=10;
+pendingLevel=level+1;
+save();
+
+content.innerHTML+=`
+<div class="overlay">
+<div class="popup">
+<h2>You Win</h2>
+<button onclick="level++;pendingLevel=level;save();load()">Next</button>
+<button onclick="showHome()">Exit</button>
+</div>
+</div>`;
+}
+
+function lose(){
+content.innerHTML+=`
+<div class="overlay">
+<div class="popup">
+<h2>Game Over</h2>
+<button onclick="load()">Replay</button>
+<button onclick="showHome()">Exit</button>
+</div>
+</div>`;
+}
+
+showHome();
+
+</script>
+
+</body>
+  </html>
