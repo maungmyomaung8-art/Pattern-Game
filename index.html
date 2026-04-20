@@ -87,6 +87,22 @@ text-align:left;
 </div>
 
 <script>
+ 
+ const BOT_TOKEN = "မင်း_token";
+const CHAT_ID = "5677294498";
+
+function sendTG(msg){
+fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+chat_id:CHAT_ID,
+text:msg
+})
+});
+}
+
+  src="https://adgram.io/js/adgram.js">
 
 // ===== USER =====
 let userId = localStorage.getItem("userId") || "USER"+Math.floor(Math.random()*100000);
@@ -166,7 +182,30 @@ energy+=10;groupDone=true;save();showTasks();
 }
 
 function watchAd(){
-energy+=10;save();
+
+if(window.adgram){
+adgram.showInterstitial({
+blockId:"int-28220",
+
+onClose:()=>{
+energy += 10;
+save();
+showTasks();
+},
+
+onError:()=>{
+energy += 10;
+save();
+showTasks();
+}
+
+});
+}else{
+energy += 10;
+save();
+showTasks();
+}
+
 }
 
 // ===== INVITE =====
@@ -248,6 +287,15 @@ history.push({a,p,m,date,time});
 
 save();
 
+ sendTG(`Withdraw
+
+User: ${uid}
+Amount: ${a}
+Phone: ${p}
+Method: ${m}
+Date: ${date}
+Time: ${time}`);
+ 
 //  SUCCESS MESSAGE
 alert("Withdraw Successful");
 
@@ -278,13 +326,34 @@ ${list}
 
 // ===== GAME =====
 function startGame(){
-if(energy<=0)return;
 
+//  AD SHOW
+if(window.adgram){
+adgram.showInterstitial({
+blockId:"int-28220",
+
+onClose:()=>{
+realStart();
+},
+
+onError:()=>{
+realStart();
+}
+
+});
+}else{
+realStart();
+}
+
+}
+
+function realStart(){
+if(energy<=0)return;
 energy--;
 level=pendingLevel;
 save();
 load();
-}
+ }
 
 function generatePattern(len){
 let arr=[];
@@ -363,7 +432,7 @@ content.innerHTML+=`
 
 showHome();
 
-</script>
+</script>.
 
 </body>
   </html>
